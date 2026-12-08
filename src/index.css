@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-canvas: #000000;
+    --bg-surface: #121212;
+    --bg-elevated: #1E1E1E;
+    --accent-pink: #FE2C55;
+    --accent-cyan: #25F4EE;
+    --accent-gold: #FFD700;
+  }
+
+  html,
+  body {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overscroll-behavior-y: none;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom utility animations for CarsLive */
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes float-heart {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate3d(var(--tx-mid, 8px), -40px, 0) scale(1.15) rotate(var(--rot, 10deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx-end, -12px), -210px, 0) scale(0.85) rotate(var(--rot-end, -14deg));
+  }
+}
+
+@keyframes tap-heart-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(-12deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25) rotate(8deg);
+  }
+  65% {
+    opacity: 0.95;
+    transform: translate(-50%, -65%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -95%) scale(1.3) rotate(6deg);
+  }
+}
+
+@keyframes gift-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(-40px, 20px, 0) scale(0.75);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  82% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(24px, -16px, 0) scale(0.92);
+  }
+}
+
+@keyframes ken-burns-a {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.5%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ken-burns-b {
+  0% {
+    transform: scale(1.06) translate3d(1.5%, -1%, 0);
+  }
+  50% {
+    transform: scale(1) translate3d(-1%, 1%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(1.5%, -1%, 0);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 4.5s linear infinite;
+}
+
+.animate-float-heart {
+  animation: float-heart 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tap-heart {
+  animation: tap-heart-pop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gift-burst {
+  animation: gift-burst 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-ken-burns-a {
+  animation: ken-burns-a 16s ease-in-out infinite;
+}
+
+.animate-ken-burns-b {
+  animation: ken-burns-b 18s ease-in-out infinite;
+}
+
+@keyframes gift-takeover {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) translateY(40px);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.12) translateY(0px);
+  }
+  30% {
+    transform: scale(1) translateY(0px);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.04) translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25) translateY(-28px);
+  }
+}
+
+@keyframes gift-particle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(var(--px-mid, 20px), var(--py-mid, -60px), 0) scale(1.1) rotate(90deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--px-end, -30px), var(--py-end, -240px), 0) scale(0.6) rotate(260deg);
+  }
+}
+
+.animate-gift-takeover {
+  animation: gift-takeover 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gift-particle {
+  animation: gift-particle 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes founder-entrance {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0) scale(0.92);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  26% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(28px, -8px, 0) scale(0.96);
+  }
+}
+
+.animate-founder-entrance {
+  animation: founder-entrance 4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Hide scrollbars cleanly for vertical TikTok snap scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

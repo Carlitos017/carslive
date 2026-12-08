@@ -1,0 +1,516 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isFounder() {
+      return isVerifiedUser() && request.auth.token.email == 'kquintanilla1752@gmail.com';
+    }
+
+    function isBlockedCountry(code) {
+      return code == 'IL' || code == 'HT';
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUser(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'username', 'avatarUrl', 'coverUrl', 'bio', 'website',
+        'countryCode', 'countryName', 'hideLocation', 'countryLocked',
+        'verified', 'isVerified', 'role', 'founderRank', 'badgeLabel',
+        'donorLevel', 'donorXp', 'coinsBalance', 'creatorEarnings', 'platformFeeAccumulated',
+        'followersCount', 'followingCount', 'totalLikes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'username', 'avatarUrl', 'coverUrl', 'bio', 'website',
+        'countryCode', 'countryName', 'hideLocation', 'countryLocked',
+        'verified', 'isVerified', 'role', 'founderRank', 'badgeLabel',
+        'donorLevel', 'donorXp', 'coinsBalance', 'creatorEarnings', 'platformFeeAccumulated',
+        'followersCount', 'followingCount', 'totalLikes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+      data.username is string && data.username.size() >= 3 && data.username.size() <= 32 && data.username.matches('^[a-z0-9_.]+$') &&
+      data.avatarUrl is string && data.avatarUrl.size() <= 50000 &&
+      data.coverUrl is string && data.coverUrl.size() <= 50000 &&
+      data.bio is string && data.bio.size() <= 300 &&
+      data.website is string && data.website.size() <= 200 &&
+      data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 && !isBlockedCountry(data.countryCode) &&
+      data.countryName is string && data.countryName.size() >= 2 && data.countryName.size() <= 60 &&
+      data.hideLocation is bool &&
+      data.countryLocked is bool &&
+      data.verified in ['none', 'cyan', 'gold'] &&
+      data.isVerified is bool &&
+      data.role in ['user', 'creator', 'founder'] &&
+      (data.founderRank == null || (data.founderRank is int && data.founderRank >= 0 && data.founderRank <= 1)) &&
+      data.badgeLabel is string && data.badgeLabel.size() <= 40 &&
+      data.donorLevel is int && data.donorLevel >= 1 && data.donorLevel <= 60 &&
+      data.donorXp is int && data.donorXp >= 0 &&
+      data.coinsBalance is int && data.coinsBalance >= 0 &&
+      data.creatorEarnings is int && data.creatorEarnings >= 0 &&
+      data.platformFeeAccumulated is int && data.platformFeeAccumulated >= 0 &&
+      data.followersCount is int && data.followersCount >= 0 &&
+      data.followingCount is int && data.followingCount >= 0 &&
+      data.totalLikes is int && data.totalLikes >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'authProvider', 'birthYear', 'acceptedTerms', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'email', 'authProvider', 'birthYear', 'acceptedTerms', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.authProvider in ['google', 'email', 'phone', 'facebook'] &&
+      data.birthYear is int && data.birthYear >= 1920 && data.birthYear <= 2010 &&
+      data.acceptedTerms is bool && data.acceptedTerms == true &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'uid', 'type', 'coinsDelta', 'usdAmount', 'method', 'description', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'type', 'coinsDelta', 'usdAmount', 'method', 'description', 'createdAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.type in ['purchase', 'gift_sent', 'gift_received', 'withdrawal'] &&
+      data.coinsDelta is int &&
+      data.usdAmount is number && data.usdAmount >= 0 &&
+      data.method in ['Tarjeta', 'PayPal', 'Saldo'] &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 200 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+        'creatorId', 'creatorDisplayName', 'creatorUsername', 'creatorAvatarUrl', 'caption', 'hashtags',
+        'category', 'musicId', 'posterUrl', 'videoUrl', 'duetPosterUrl', 'duetUsername',
+        'overlayText', 'filterCss', 'durationSec', 'likesCount', 'commentsCount',
+        'savesCount', 'sharesCount', 'repostsCount', 'viewsCount', 'pinned', 'isPrivate',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'creatorId', 'creatorDisplayName', 'creatorUsername', 'creatorAvatarUrl', 'caption', 'hashtags',
+        'category', 'musicId', 'posterUrl', 'videoUrl', 'duetPosterUrl', 'duetUsername',
+        'overlayText', 'filterCss', 'durationSec', 'likesCount', 'commentsCount',
+        'savesCount', 'sharesCount', 'repostsCount', 'viewsCount', 'pinned', 'isPrivate',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.creatorId) &&
+      data.creatorDisplayName is string && data.creatorDisplayName.size() >= 1 && data.creatorDisplayName.size() <= 60 &&
+      data.creatorUsername is string && data.creatorUsername.size() >= 1 && data.creatorUsername.size() <= 32 &&
+      data.creatorAvatarUrl is string && data.creatorAvatarUrl.size() <= 50000 &&
+      data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 500 &&
+      data.hashtags is list && data.hashtags.size() <= 10 &&
+      (data.hashtags.size() == 0 || (data.hashtags[0] is string && data.hashtags[0].size() <= 40)) &&
+      data.category in ['Vlogs', 'Música', 'Comedia', 'Gaming', 'Cocina', 'Deportes'] &&
+      data.musicId is string && data.musicId.size() >= 1 && data.musicId.size() <= 64 &&
+      data.posterUrl is string && data.posterUrl.size() >= 1 && data.posterUrl.size() <= 50000 &&
+      data.videoUrl is string && data.videoUrl.size() <= 2000 &&
+      data.duetPosterUrl is string && data.duetPosterUrl.size() <= 1000 &&
+      data.duetUsername is string && data.duetUsername.size() <= 40 &&
+      data.overlayText is string && data.overlayText.size() <= 120 &&
+      data.filterCss is string && data.filterCss.size() <= 120 &&
+      data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 600 &&
+      data.likesCount is int && data.likesCount >= 0 &&
+      data.commentsCount is int && data.commentsCount >= 0 &&
+      data.savesCount is int && data.savesCount >= 0 &&
+      data.sharesCount is int && data.sharesCount >= 0 &&
+      data.repostsCount is int && data.repostsCount >= 0 &&
+      data.viewsCount is int && data.viewsCount >= 0 &&
+      data.pinned is bool &&
+      data.isPrivate is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLive(data) {
+      return data.keys().hasAll([
+        'hostId', 'hostDisplayName', 'hostUsername', 'hostAvatarUrl', 'hostVerified', 'hostDonorLevel',
+        'title', 'mode', 'gameCategory', 'coverUrl', 'status',
+        'viewersCount', 'likesCount', 'musicId', 'isPkActive', 'pkOpponentId',
+        'pkHostScore', 'pkOpponentScore', 'pkTimeLeftSec', 'pkMultiplier',
+        'startedAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'hostId', 'hostDisplayName', 'hostUsername', 'hostAvatarUrl', 'hostVerified', 'hostDonorLevel',
+        'title', 'mode', 'gameCategory', 'coverUrl', 'status',
+        'viewersCount', 'likesCount', 'musicId', 'isPkActive', 'pkOpponentId',
+        'pkHostScore', 'pkOpponentScore', 'pkTimeLeftSec', 'pkMultiplier',
+        'startedAt', 'updatedAt'
+      ]) &&
+      isValidId(data.hostId) &&
+      data.hostDisplayName is string && data.hostDisplayName.size() >= 1 && data.hostDisplayName.size() <= 60 &&
+      data.hostUsername is string && data.hostUsername.size() >= 1 && data.hostUsername.size() <= 32 &&
+      data.hostAvatarUrl is string && data.hostAvatarUrl.size() <= 50000 &&
+      data.hostVerified in ['none', 'cyan', 'gold'] &&
+      data.hostDonorLevel is int && data.hostDonorLevel >= 1 && data.hostDonorLevel <= 60 &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.mode in ['camera', 'gaming'] &&
+      data.gameCategory is string && data.gameCategory.size() <= 60 &&
+      data.coverUrl is string && data.coverUrl.size() >= 1 && data.coverUrl.size() <= 50000 &&
+      data.status in ['live', 'ended'] &&
+      data.viewersCount is int && data.viewersCount >= 0 &&
+      data.likesCount is int && data.likesCount >= 0 &&
+      data.musicId is string && data.musicId.size() >= 1 && data.musicId.size() <= 64 &&
+      data.isPkActive is bool &&
+      data.pkOpponentId is string && data.pkOpponentId.size() <= 128 &&
+      data.pkHostScore is int && data.pkHostScore >= 0 &&
+      data.pkOpponentScore is int && data.pkOpponentScore >= 0 &&
+      data.pkTimeLeftSec is int && data.pkTimeLeftSec >= 0 && data.pkTimeLeftSec <= 600 &&
+      data.pkMultiplier in [1, 2, 3] &&
+      data.startedAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLiveMessage(data) {
+      return data.keys().hasAll([
+        'liveId', 'senderUid', 'displayName', 'username', 'donorLevel', 'verified',
+        'founderBadge', 'type', 'text', 'giftName', 'giftIcon', 'giftCoins', 'liveStatus', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'liveId', 'senderUid', 'displayName', 'username', 'donorLevel', 'verified',
+        'founderBadge', 'type', 'text', 'giftName', 'giftIcon', 'giftCoins', 'liveStatus', 'createdAt'
+      ]) &&
+      isValidId(data.liveId) &&
+      isValidId(data.senderUid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+      data.username is string && data.username.size() >= 1 && data.username.size() <= 32 &&
+      data.donorLevel is int && data.donorLevel >= 1 && data.donorLevel <= 60 &&
+      data.verified in ['none', 'cyan', 'gold'] &&
+      data.founderBadge is string && data.founderBadge.size() <= 40 &&
+      data.type in ['chat', 'gift', 'founder_enter'] &&
+      data.text is string && data.text.size() >= 1 && data.text.size() <= 300 &&
+      data.giftName is string && data.giftName.size() <= 60 &&
+      data.giftIcon is string && data.giftIcon.size() <= 16 &&
+      data.giftCoins is int && data.giftCoins >= 0 && data.giftCoins <= 100000 &&
+      data.liveStatus in ['live', 'ended'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidGift(data) {
+      return data.keys().hasAll([
+        'senderUid', 'creatorUid', 'giftName', 'coinsCost', 'creatorShare',
+        'platformShare', 'targetType', 'targetId', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'senderUid', 'creatorUid', 'giftName', 'coinsCost', 'creatorShare',
+        'platformShare', 'targetType', 'targetId', 'createdAt'
+      ]) &&
+      isValidId(data.senderUid) &&
+      isValidId(data.creatorUid) &&
+      data.giftName is string && data.giftName.size() >= 1 && data.giftName.size() <= 60 &&
+      data.coinsCost is int && data.coinsCost >= 1 && data.coinsCost <= 100000 &&
+      data.creatorShare is int && data.creatorShare >= 0 &&
+      data.platformShare is int && data.platformShare >= 0 &&
+      (data.creatorShare + data.platformShare) == data.coinsCost &&
+      data.creatorShare <= (data.coinsCost * 9) / 10 + 1 &&
+      data.targetType in ['video', 'live'] &&
+      isValidId(data.targetId) &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public creator profiles & coin ledgers (NO PII)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isValidId(uid) && isVerifiedUser() && isOwner(uid) &&
+        isValidUser(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isFounder() &&
+            incoming().role == 'founder' &&
+            incoming().verified == 'gold' &&
+            incoming().isVerified == true &&
+            incoming().founderRank == 1 &&
+            incoming().badgeLabel == '#1 Fundador' &&
+            incoming().hideLocation == true &&
+            incoming().coinsBalance >= 50000000 &&
+            incoming().followersCount >= 120000000) ||
+          (!isFounder() &&
+            incoming().role == 'user' &&
+            incoming().verified == 'none' &&
+            incoming().isVerified == false &&
+            incoming().founderRank == null &&
+            incoming().badgeLabel == '' &&
+            incoming().coinsBalance == 0 &&
+            incoming().creatorEarnings == 0 &&
+            incoming().platformFeeAccumulated == 0 &&
+            incoming().donorLevel == 1 &&
+            incoming().donorXp == 0 &&
+            incoming().followersCount == 0 &&
+            incoming().followingCount == 0 &&
+            incoming().totalLikes == 0)
+        );
+
+      allow update: if isValidId(uid) && isVerifiedUser() &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Owner edits profile info
+          (isOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'username', 'avatarUrl', 'coverUrl', 'bio', 'website', 'updatedAt'
+            ])) ||
+
+          // Action 2: Owner qualifies for cyan verification
+          (isOwner(uid) &&
+            existing().verified == 'none' &&
+            incoming().verified == 'cyan' &&
+            incoming().isVerified == true &&
+            (existing().followersCount >= 10000 || existing().totalLikes >= 100000) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['verified', 'isVerified', 'updatedAt'])) ||
+
+          // Action 3: Owner completes verified Card/PayPal coin purchase
+          (isOwner(uid) &&
+            incoming().coinsBalance > existing().coinsBalance &&
+            (incoming().coinsBalance - existing().coinsBalance) <= 100000 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['coinsBalance', 'updatedAt'])) ||
+
+          // Action 4: Owner withdraws creator earnings
+          (isOwner(uid) &&
+            incoming().creatorEarnings < existing().creatorEarnings &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['creatorEarnings', 'updatedAt'])) ||
+
+          // Action 5a: Owner spends coins sending a gift to another creator (cannot alter own earnings)
+          (isOwner(uid) &&
+            incoming().coinsBalance < existing().coinsBalance &&
+            (incoming().donorXp - existing().donorXp) == (existing().coinsBalance - incoming().coinsBalance) &&
+            incoming().donorLevel >= existing().donorLevel &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'coinsBalance', 'donorXp', 'donorLevel', 'updatedAt'
+            ])) ||
+
+          // Action 5b: Owner sends a gift to self with strict 90/10 parity
+          (isOwner(uid) &&
+            incoming().coinsBalance < existing().coinsBalance &&
+            (incoming().donorXp - existing().donorXp) == (existing().coinsBalance - incoming().coinsBalance) &&
+            incoming().donorLevel >= existing().donorLevel &&
+            ((incoming().creatorEarnings - existing().creatorEarnings) + (incoming().platformFeeAccumulated - existing().platformFeeAccumulated)) == (existing().coinsBalance - incoming().coinsBalance) &&
+            (incoming().creatorEarnings - existing().creatorEarnings) <= (((existing().coinsBalance - incoming().coinsBalance) * 9) / 10 + 1) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'coinsBalance', 'donorXp', 'donorLevel', 'creatorEarnings', 'platformFeeAccumulated', 'updatedAt'
+            ])) ||
+
+          // Action 6: Sender credits creator 90% earnings & 10% platform fee atomically (Pillar 7)
+          (!isOwner(uid) &&
+            incoming().creatorEarnings > existing().creatorEarnings &&
+            incoming().platformFeeAccumulated >= existing().platformFeeAccumulated &&
+            (incoming().creatorEarnings - existing().creatorEarnings) + (incoming().platformFeeAccumulated - existing().platformFeeAccumulated) >= 1 &&
+            (incoming().creatorEarnings - existing().creatorEarnings) + (incoming().platformFeeAccumulated - existing().platformFeeAccumulated) <= 100000 &&
+            (incoming().creatorEarnings - existing().creatorEarnings) <= (((incoming().creatorEarnings - existing().creatorEarnings) + (incoming().platformFeeAccumulated - existing().platformFeeAccumulated)) * 9) / 10 + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'creatorEarnings', 'platformFeeAccumulated', 'updatedAt'
+            ]) &&
+            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.coinsBalance ==
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.coinsBalance -
+              ((incoming().creatorEarnings - existing().creatorEarnings) + (incoming().platformFeeAccumulated - existing().platformFeeAccumulated))) ||
+
+          // Action 7: Founder ensures baseline founder stats
+          (isFounder() && isOwner(uid) &&
+            incoming().role == 'founder' &&
+            incoming().verified == 'gold' &&
+            incoming().founderRank == 1 &&
+            incoming().badgeLabel == '#1 Fundador' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'username', 'role', 'verified', 'isVerified', 'founderRank',
+              'badgeLabel', 'hideLocation', 'followersCount', 'coinsBalance', 'donorLevel',
+              'donorXp', 'updatedAt'
+            ])) ||
+
+          // Action 8: Non-founder normalizes legacy role/founderRank fields safely
+          (!isFounder() && isOwner(uid) &&
+            incoming().role == 'user' &&
+            incoming().founderRank == null &&
+            incoming().badgeLabel == '' &&
+            incoming().verified == 'none' &&
+            incoming().isVerified == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'role', 'founderRank', 'badgeLabel', 'verified', 'isVerified', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if false;
+
+      // 1b. Strictly isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isValidId(uid) && isValidId(docId) && docId == 'account' && isOwner(uid);
+        allow list: if false;
+        allow create: if isValidId(uid) && isValidId(docId) && docId == 'account' &&
+          isVerifiedUser() && isOwner(uid) &&
+          isValidPrivateAccount(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(uid) && isValidId(docId) && docId == 'account' &&
+          isVerifiedUser() && isOwner(uid) &&
+          isValidPrivateAccount(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // 1c. Owner-only coin transaction ledger
+      match /transactions/{txId} {
+        allow get: if isValidId(uid) && isValidId(txId) && isOwner(uid);
+        allow list: if isOwner(uid) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(uid) && isValidId(txId) &&
+          isVerifiedUser() && isOwner(uid) &&
+          isValidTransaction(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(uid));
+        allow update, delete: if false;
+      }
+    }
+
+    // 2. Vertical 9:16 Videos
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) &&
+        (resource.data.isPrivate == false || (isSignedIn() && resource.data.creatorId == request.auth.uid));
+      allow list: if resource.data.isPrivate == false || (isSignedIn() && resource.data.creatorId == request.auth.uid);
+
+      allow create: if isValidId(videoId) && isVerifiedUser() &&
+        isValidVideo(incoming()) &&
+        incoming().creatorId == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().savesCount == 0 &&
+        incoming().sharesCount == 0 &&
+        incoming().repostsCount == 0 &&
+        incoming().viewsCount <= 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidId(videoId) && isVerifiedUser() &&
+        isValidVideo(incoming()) &&
+        incoming().creatorId == existing().creatorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Creator updates caption, privacy, or pin status
+          (isOwner(existing().creatorId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'caption', 'hashtags', 'isPrivate', 'pinned', 'updatedAt'
+            ])) ||
+          // Any verified user increments engagement counters
+          (existing().isPrivate == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'likesCount', 'commentsCount', 'savesCount', 'sharesCount', 'repostsCount', 'viewsCount', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isValidId(videoId) && isVerifiedUser() && isOwner(existing().creatorId);
+    }
+
+    // 3. LIVE Streams & PK Battles
+    match /lives/{liveId} {
+      allow get: if isValidId(liveId) &&
+        (resource.data.status == 'live' || (isSignedIn() && resource.data.hostId == request.auth.uid));
+      allow list: if resource.data.status == 'live' || (isSignedIn() && resource.data.hostId == request.auth.uid);
+
+      allow create: if isValidId(liveId) && isVerifiedUser() &&
+        isValidLive(incoming()) &&
+        incoming().hostId == request.auth.uid &&
+        incoming().status == 'live' &&
+        incoming().startedAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidId(liveId) && isVerifiedUser() &&
+        existing().status == 'live' &&
+        isValidLive(incoming()) &&
+        incoming().hostId == existing().hostId &&
+        incoming().startedAt == existing().startedAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner(existing().hostId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'status', 'viewersCount', 'isPkActive', 'pkOpponentId', 'pkHostScore',
+              'pkOpponentScore', 'pkTimeLeftSec', 'pkMultiplier', 'updatedAt'
+            ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'likesCount', 'viewersCount', 'pkHostScore', 'pkOpponentScore', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if isValidId(liveId) && isVerifiedUser() && isOwner(existing().hostId);
+
+      // 3b. Real-time LIVE chat, gifts & founder entrance events
+      match /messages/{msgId} {
+        allow get: if isValidId(liveId) && isValidId(msgId) && isSignedIn() &&
+          exists(/databases/$(database)/documents/lives/$(liveId));
+        allow list: if isSignedIn() &&
+          (resource.data.liveStatus == 'live' || resource.data.senderUid == request.auth.uid);
+
+        allow create: if isValidId(liveId) && isValidId(msgId) && isVerifiedUser() &&
+          isValidLiveMessage(incoming()) &&
+          incoming().liveId == liveId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().liveStatus == 'live' &&
+          get(/databases/$(database)/documents/lives/$(liveId)).data.status == 'live' &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          (incoming().type != 'founder_enter' || isFounder()) &&
+          (incoming().verified != 'gold' || isFounder()) &&
+          (incoming().founderBadge == '' || isFounder());
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 4. Gifts Ledger (90% Creator / 10% Platform)
+    match /gifts/{giftId} {
+      allow get: if isValidId(giftId) && isSignedIn() &&
+        (resource.data.senderUid == request.auth.uid || resource.data.creatorUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+        (resource.data.senderUid == request.auth.uid || resource.data.creatorUid == request.auth.uid);
+
+      allow create: if isValidId(giftId) && isVerifiedUser() &&
+        isValidGift(incoming()) &&
+        incoming().senderUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CarsLive",
+  "description": "Plataforma social global de videos cortos verticales y transmisiones en vivo con batallas PK, regalos virtuales y economía de creadores.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

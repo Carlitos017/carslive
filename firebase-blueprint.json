@@ -1,0 +1,646 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Public profile, donor level, and coin/earnings ledger for a CarsLive creator without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10
+        },
+        "countryName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "hideLocation": {
+          "type": "boolean"
+        },
+        "countryLocked": {
+          "type": "boolean"
+        },
+        "verified": {
+          "type": "string",
+          "enum": ["none", "cyan", "gold"]
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "founder"]
+        },
+        "founderRank": {
+          "type": "number",
+          "description": "1 exclusively for the founder account; null for all other users."
+        },
+        "badgeLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "donorLevel": {
+          "type": "number"
+        },
+        "donorXp": {
+          "type": "number"
+        },
+        "coinsBalance": {
+          "type": "number"
+        },
+        "creatorEarnings": {
+          "type": "number"
+        },
+        "platformFeeAccumulated": {
+          "type": "number"
+        },
+        "followersCount": {
+          "type": "number"
+        },
+        "followingCount": {
+          "type": "number"
+        },
+        "totalLikes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "username",
+        "avatarUrl",
+        "coverUrl",
+        "bio",
+        "website",
+        "countryCode",
+        "countryName",
+        "hideLocation",
+        "countryLocked",
+        "verified",
+        "isVerified",
+        "role",
+        "founderRank",
+        "badgeLabel",
+        "donorLevel",
+        "donorXp",
+        "coinsBalance",
+        "creatorEarnings",
+        "platformFeeAccumulated",
+        "followersCount",
+        "followingCount",
+        "totalLikes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateAccount": {
+      "title": "UserPrivateAccount",
+      "description": "Strictly owner-only PII document storing email, provider, birthYear, and legal consent.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "email", "phone", "facebook"]
+        },
+        "birthYear": {
+          "type": "number"
+        },
+        "acceptedTerms": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "authProvider",
+        "birthYear",
+        "acceptedTerms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoinTransactionLog": {
+      "title": "CoinTransactionLog",
+      "description": "Immutable wallet audit log for coin purchases, gifts sent, and creator withdrawals.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["purchase", "gift_sent", "gift_received", "withdrawal"]
+        },
+        "coinsDelta": {
+          "type": "number"
+        },
+        "usdAmount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Tarjeta", "PayPal", "Saldo"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "type",
+        "coinsDelta",
+        "usdAmount",
+        "method",
+        "description",
+        "createdAt"
+      ]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Vertical 9:16 short video metadata and engagement counters.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "creatorUsername": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "creatorAvatarUrl": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Up to 10 hashtags"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Vlogs", "Música", "Comedia", "Gaming", "Cocina", "Deportes"]
+        },
+        "musicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "duetPosterUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "duetUsername": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "overlayText": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "filterCss": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "commentsCount": {
+          "type": "number"
+        },
+        "savesCount": {
+          "type": "number"
+        },
+        "sharesCount": {
+          "type": "number"
+        },
+        "repostsCount": {
+          "type": "number"
+        },
+        "viewsCount": {
+          "type": "number"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "isPrivate": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "creatorId",
+        "creatorDisplayName",
+        "creatorUsername",
+        "creatorAvatarUrl",
+        "caption",
+        "hashtags",
+        "category",
+        "musicId",
+        "posterUrl",
+        "videoUrl",
+        "duetPosterUrl",
+        "duetUsername",
+        "overlayText",
+        "filterCss",
+        "durationSec",
+        "likesCount",
+        "commentsCount",
+        "savesCount",
+        "sharesCount",
+        "repostsCount",
+        "viewsCount",
+        "pinned",
+        "isPrivate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiveStreamItem": {
+      "title": "LiveStreamItem",
+      "description": "Active or ended LIVE broadcast document with host metadata and optional 1v1 PK battle state.",
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hostUsername": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "hostAvatarUrl": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "hostVerified": {
+          "type": "string",
+          "enum": ["none", "cyan", "gold"]
+        },
+        "hostDonorLevel": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["camera", "gaming"]
+        },
+        "gameCategory": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "coverUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["live", "ended"]
+        },
+        "viewersCount": {
+          "type": "number"
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "musicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "isPkActive": {
+          "type": "boolean"
+        },
+        "pkOpponentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "pkHostScore": {
+          "type": "number"
+        },
+        "pkOpponentScore": {
+          "type": "number"
+        },
+        "pkTimeLeftSec": {
+          "type": "number"
+        },
+        "pkMultiplier": {
+          "type": "number"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "hostId",
+        "hostDisplayName",
+        "hostUsername",
+        "hostAvatarUrl",
+        "hostVerified",
+        "hostDonorLevel",
+        "title",
+        "mode",
+        "gameCategory",
+        "coverUrl",
+        "status",
+        "viewersCount",
+        "likesCount",
+        "musicId",
+        "isPkActive",
+        "pkOpponentId",
+        "pkHostScore",
+        "pkOpponentScore",
+        "pkTimeLeftSec",
+        "pkMultiplier",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "LiveMessageItem": {
+      "title": "LiveMessageItem",
+      "description": "Real-time chat, gift alert, or founder entrance message inside a LIVE stream.",
+      "type": "object",
+      "properties": {
+        "liveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "donorLevel": {
+          "type": "number"
+        },
+        "verified": {
+          "type": "string",
+          "enum": ["none", "cyan", "gold"]
+        },
+        "founderBadge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "type": {
+          "type": "string",
+          "enum": ["chat", "gift", "founder_enter"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "giftName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "giftIcon": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "giftCoins": {
+          "type": "number"
+        },
+        "liveStatus": {
+          "type": "string",
+          "enum": ["live", "ended"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "liveId",
+        "senderUid",
+        "displayName",
+        "username",
+        "donorLevel",
+        "verified",
+        "founderBadge",
+        "type",
+        "text",
+        "giftName",
+        "giftIcon",
+        "giftCoins",
+        "liveStatus",
+        "createdAt"
+      ]
+    },
+    "GiftLog": {
+      "title": "GiftLog",
+      "description": "Immutable gift transfer ledger with 90% creator / 10% platform commission split.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "giftName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "coinsCost": {
+          "type": "number"
+        },
+        "creatorShare": {
+          "type": "number"
+        },
+        "platformShare": {
+          "type": "number"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["video", "live"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "senderUid",
+        "creatorUid",
+        "giftName",
+        "coinsCost",
+        "creatorShare",
+        "platformShare",
+        "targetType",
+        "targetId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Public creator accounts and donor/coin ledgers without PII."
+    },
+    "/users/{uid}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateAccount" },
+      "description": "Owner-only PII document storing email, birthYear, and legal consent."
+    },
+    "/users/{uid}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransactionLog" },
+      "description": "Owner-only wallet transaction history."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Short-form 9:16 vertical videos."
+    },
+    "/lives/{liveId}": {
+      "schema": { "$ref": "#/entities/LiveStreamItem" },
+      "description": "Real-time LIVE streams and PK battle scoreboards."
+    },
+    "/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftLog" },
+      "description": "Real-time gift ledger enforcing 90% creator and 10% platform commission."
+    }
+  }
+}
